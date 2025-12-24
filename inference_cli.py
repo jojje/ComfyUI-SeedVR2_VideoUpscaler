@@ -163,14 +163,14 @@ class FFMPEGVideoWriter:
         Internally converts to RGB for ffmpeg rawvideo input.
     """
     
-    def __init__(self, path: str, width: int, height: int, fps: float, use_10bit: bool = False):
+    def __init__(self, path: str, width: int, height: int, fps: float, crf: int, use_10bit: bool = False):
         pix_fmt = 'yuv420p10le' if use_10bit else 'yuv420p'
         codec = 'libx265' if use_10bit else 'libx264'
         
         self.proc = subprocess.Popen(
             ['ffmpeg', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
              '-s', f'{width}x{height}', '-r', str(fps), '-i', '-',
-             '-c:v', codec, '-pix_fmt', pix_fmt, '-preset', 'medium', '-crf', '12', path],
+             '-c:v', codec, '-pix_fmt', pix_fmt, '-preset', 'medium', '-crf', str(crf), path],
             stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
         )
     
@@ -524,7 +524,7 @@ def process_single_file(input_path: str, args: argparse.Namespace, device_list: 
             if is_png:
                 save_frames_to_image(result, output_path, base_name)
             else:
-                video_writer = save_frames_to_video(result, output_path, fps, 
+                video_writer = save_frames_to_video(result, output_path, fps, args.crf,
                     video_backend=args.video_backend, use_10bit=args.use_10bit)
                 if video_writer is not None:
                     video_writer.release()
@@ -553,7 +553,7 @@ def process_single_file(input_path: str, args: argparse.Namespace, device_list: 
                 if is_png:
                     save_frames_to_image(result, output_path, base_name, start_index=frames_written)
                 else:
-                    video_writer = save_frames_to_video(result, output_path, fps, writer=video_writer,
+                    video_writer = save_frames_to_video(result, output_path, fps, args.crf, writer=video_writer,
                         video_backend=args.video_backend, use_10bit=args.use_10bit)
                 
                 frames_written += result.shape[0]
@@ -737,6 +737,7 @@ def save_frames_to_video(
     frames_tensor: torch.Tensor, 
     output_path: str, 
     fps: float = 30.0,
+    crf: int = 12,
     writer: Optional[cv2.VideoWriter] = None,
     video_backend: str = "opencv",
     use_10bit: bool = False
@@ -767,7 +768,7 @@ def save_frames_to_video(
         debug.log(f"Saving {T} frames to video: {output_path} (backend={video_backend})", category="file")
         os.makedirs(Path(output_path).parent, exist_ok=True)
         if video_backend == "ffmpeg":
-            writer = FFMPEGVideoWriter(output_path, W, H, fps, use_10bit)
+            writer = FFMPEGVideoWriter(output_path, W, H, fps, crf, use_10bit)
         else:
             fourcc = cv2.VideoWriter_fourcc(*'mp4v')
             writer = cv2.VideoWriter(output_path, fourcc, fps, (W, H))
@@ -1356,6 +1357,9 @@ Examples:
     io_group.add_argument("--10bit", dest="use_10bit", action="store_true",
                         help="Save 10-bit video with x265 codec (reduces banding). Without this flag, "
                          "ffmpeg uses x264 for maximum compatibility. Requires --video_backend ffmpeg")
+    io_group.add_argument("--crf", type=int, default=12,
+                        help="Encoding quality when using the FFMPEG backend. Lower values result in less compression"
+                         "artifacts but larger file size. The default is perceptually lossless.")
     io_group.add_argument("--model_dir", type=str, default=None,
                         help=f"Model directory (default: ./models/{SEEDVR2_FOLDER_NAME})")
     
