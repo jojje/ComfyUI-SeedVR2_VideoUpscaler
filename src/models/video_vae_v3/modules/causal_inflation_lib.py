@@ -210,6 +210,7 @@ class InflatedCausalConv3d(Conv3d):
         )
         return output
 
+    @torch.compiler.disable
     def forward(
         self,
         input: Union[Tensor, List[Tensor]],
