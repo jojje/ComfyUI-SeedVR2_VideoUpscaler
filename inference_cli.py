@@ -416,7 +416,7 @@ def generate_output_path(input_path: str, output_format: str, output_dir: Option
         else:
             output_path = base_dir / f"{input_name}{file_suffix}"
     else:
-        output_path = base_dir / f"{input_name}{file_suffix}.mp4"
+        output_path = base_dir / f"{input_name}{file_suffix}.{output_format}"
     
     return str(output_path.resolve())
 
@@ -1349,7 +1349,7 @@ Examples:
                         help="Input: video file (.mp4, .avi, etc.), image file (.png, .jpg, etc.), or directory")
     io_group.add_argument("--output", type=str, default=None,
                         help="Output path (default: auto-generated in 'output/' directory)")
-    io_group.add_argument("--output_format", type=str, default=None, choices=["mp4", "png", None],
+    io_group.add_argument("--output_format", type=str, default=None, choices=["mkv", "mp4", "png", None],
                         help="Output format: 'mp4' (video) or 'png' (image sequence). Default: auto-detect from input type")
     io_group.add_argument("--video_backend", type=str, default="opencv", choices=["opencv", "ffmpeg"],
                         help="Video encoder backend: 'opencv' (default) or 'ffmpeg' (requires ffmpeg in PATH)")
